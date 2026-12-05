@@ -12,9 +12,12 @@
   'use strict';
 
   const S = {
-    length: 150,   // thread length, px
+    length: 195,   // thread length, px
     weight: 5,     // gravity
     width: 2,      // thread width, px
+    links: true,   // thread from stitch to stitch when they are at most one thread length apart
+    stiffness: 0.35, // resistance to bending, 0 (limp) to 1 (wire-like)
+    damping: 0.955,  // velocity kept per frame; lower = settles faster, less swing
     grid: 12,      // stitch size, px
     every: 0,      // change colour every n stitches (0 = never)
     needle: true,
@@ -86,7 +89,7 @@
       const a = anchor();
       const seg = S.length / (N - 1);
       const g = 0.07 * S.weight;
-      const damp = 0.982;
+      const damp = S.damping;
       const p0 = pts[0];
       p0.x = p0.px = a.x; p0.y = p0.py = a.y;
       for (let i = 1; i < N; i++) {
@@ -98,6 +101,7 @@
       const pinned = pin && performance.now() < pin.until;
       if (!pinned) pin = null;
       for (let k = 0; k < 18; k++) {
+        // length constraints between neighbours
         for (let i = 0; i < N - 1; i++) {
           const p = pts[i], q = pts[i + 1];
           const dx = q.x - p.x, dy = q.y - p.y;
@@ -107,7 +111,34 @@
           else if (pinned && i === N - 2) { p.x += dx * diff; p.y += dy * diff; }
           else { p.x += dx * diff * 0.5; p.y += dy * diff * 0.5; q.x -= dx * diff * 0.5; q.y -= dy * diff * 0.5; }
         }
+        // bending: keep points two apart from folding together
+        if (S.stiffness > 0) {
+          for (let i = 0; i < N - 2; i++) {
+            const p = pts[i], r = pts[i + 2];
+            const dx = r.x - p.x, dy = r.y - p.y;
+            const d = Math.hypot(dx, dy) || 1e-6;
+            const rest = seg * 2;
+            if (d >= rest) continue;
+            const c = (d - rest) / d * S.stiffness;
+            if (i === 0) { r.x -= dx * c; r.y -= dy * c; }
+            else if (pinned && i === N - 3) { p.x += dx * c; p.y += dy * c; }
+            else { p.x += dx * c * 0.5; p.y += dy * c * 0.5; r.x -= dx * c * 0.5; r.y -= dy * c * 0.5; }
+          }
+        }
         if (pinned) { const e = pts[N - 1]; e.x = pin.x; e.y = pin.y; }
+      }
+      // No stretch: walk down from the needle and put every point at exactly one
+      // segment from the one above. Moving the previous position along with it
+      // keeps this correction from adding energy (no rubber-band rebound).
+      if (!pinned) {
+        for (let i = 1; i < N; i++) {
+          const p = pts[i - 1], q = pts[i];
+          const dx = q.x - p.x, dy = q.y - p.y;
+          const d = Math.hypot(dx, dy) || 1e-6;
+          const nx = p.x + dx / d * seg, ny = p.y + dy / d * seg;
+          q.px += nx - q.x; q.py += ny - q.y;
+          q.x = nx; q.y = ny;
+        }
       }
     }
 
@@ -185,10 +216,7 @@
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       const wasOut = !mouse.inside;
-      // Use the browser's predicted position where available, so the thread keeps up with the cursor.
-      const pred = e.getPredictedEvents?.();
-      const last = pred && pred.length ? pred[pred.length - 1] : e;
-      mouse.x = last.clientX; mouse.y = last.clientY; mouse.inside = true;
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true;
       mouse.overLink = !!(e.target.closest && e.target.closest(NO_NEEDLE));
       if (wasOut) resetRope();
       startLoop();
@@ -238,6 +266,102 @@
       elements.set(keyOf(st), g);
     }
 
+    // ---------- thread from stitch to stitch ----------
+    // Consecutive stitches no further apart than the thread (S.length) are joined
+    // by a thread of that length, hanging as a catenary. Drawn in the stitch SVG
+    // (page coordinates, behind the crosses), so scrolling costs nothing; only a
+    // freshly made link animates, and only until it has settled.
+    const linkLayer = el('g', { class: 'links' });
+    svg.prepend(linkLayer);
+    const links = new Map(); // "keyA>keyB" -> <g>
+    const LINK_PTS = 40;
+
+    const corner = (st, sx) => { const s = st.s, h = s / 2 - s * 0.13; return { x: (st.i + 0.5) * s + sx * h, y: (st.j + 0.5) * s + h }; };
+    // out of A where its top leg ends (bottom right), into B where its bottom leg starts (bottom left)
+    const linkEnds = (a, b) => [corner(a, 1), corner(b, -1)];
+
+    // Resting shape of a thread of length L between P and Q (screen coords, y down).
+    function catenary(P, Q, L) {
+      let A = P, B = Q, flip = false;
+      if (B.x < A.x) { A = Q; B = P; flip = true; }
+      const h = B.x - A.x, v = B.y - A.y, chord = Math.hypot(h, v);
+      const pts = [];
+      if (L <= chord * 1.0005) { // taut
+        for (let i = 0; i < LINK_PTS; i++) { const t = i / (LINK_PTS - 1); pts.push({ x: A.x + h * t, y: A.y + v * t }); }
+      } else {
+        const s = Math.sqrt(L * L - v * v);
+        const r = s / Math.max(h, 1e-6);
+        if (h < 1.5 || r > 1e5) { // (almost) vertical: a narrow U
+          const bottom = Math.max(A.y, B.y) + (L - Math.abs(v)) / 2;
+          const half = LINK_PTS / 2;
+          for (let i = 0; i < half; i++) { const t = i / (half - 1); pts.push({ x: A.x + h * 0.5 * t, y: A.y + (bottom - A.y) * t }); }
+          for (let i = 0; i < half; i++) { const t = i / (half - 1); pts.push({ x: A.x + h * (0.5 + 0.5 * t), y: bottom + (B.y - bottom) * t }); }
+        } else {
+          // solve sinh(b)/b = r for b = h / 2a
+          let lo = 1e-9, hi = 1;
+          while (Math.sinh(hi) / hi < r) hi *= 2;
+          for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (Math.sinh(m) / m < r) lo = m; else hi = m; }
+          const aa = h / (lo + hi); // = h / (2b)
+          const x0 = h / 2 + aa * Math.asinh(v / s); // lowest point, relative to A
+          const Y = (x) => -aa * Math.cosh((x - x0) / aa);
+          const c = A.y - Y(0);
+          for (let i = 0; i < LINK_PTS; i++) { const x = h * i / (LINK_PTS - 1); pts.push({ x: A.x + x, y: Y(x) + c }); }
+        }
+      }
+      return flip ? pts.reverse() : pts;
+    }
+
+    function smoothPath(pts) {
+      let d = `M${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p = pts[i], q = pts[i + 1];
+        d += ` Q${p.x.toFixed(2)} ${p.y.toFixed(2)} ${((p.x + q.x) / 2).toFixed(2)} ${((p.y + q.y) / 2).toFixed(2)}`;
+      }
+      const e = pts[pts.length - 1];
+      return d + ` L${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+    }
+
+    function makeLink(a, b, animate) {
+      const [P, Q] = linkEnds(a, b);
+      const rest = catenary(P, Q, S.length);
+      const w = S.width;
+      const g = el('g', { class: 'link' });
+      const base = el('path', { fill: 'none', stroke: b.c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      const ply = el('path', { fill: 'none', stroke: 'rgba(255,255,255,.38)', 'stroke-width': Math.max(0.6, w * 0.45), 'stroke-linecap': 'round', 'stroke-dasharray': `${w * 1.1} ${w * 1.7}` });
+      g.append(base, ply);
+      linkLayer.append(g);
+      const set = (pts) => { const d = smoothPath(pts); base.setAttribute('d', d); ply.setAttribute('d', d); };
+      if (!animate) { set(rest); return g; }
+      // drop from the straight line into the resting sag, with a damped swing
+      const straight = rest.map((_, i) => { const t = i / (rest.length - 1); return { x: P.x + (Q.x - P.x) * t, y: P.y + (Q.y - P.y) * t }; });
+      const t0 = performance.now() + 250; // after the cross is stitched
+      const frame = (now) => {
+        if (!g.isConnected) return;
+        const t = Math.max(0, now - t0) / 1000;
+        const f = 1 - Math.exp(-t / 0.22) * Math.cos(t * Math.PI * 2 / 0.7);
+        set(rest.map((p, i) => ({ x: straight[i].x + (p.x - straight[i].x) * f, y: straight[i].y + (p.y - straight[i].y) * f })));
+        if (t < 1.6) requestAnimationFrame(frame); else set(rest);
+      };
+      set(straight);
+      requestAnimationFrame(frame);
+      return g;
+    }
+
+    let animateNewLink = false;
+    function syncLinks() {
+      const want = new Map();
+      if (S.links) {
+        for (let k = 1; k < stitches.length; k++) {
+          const a = stitches[k - 1], b = stitches[k];
+          const [P, Q] = linkEnds(a, b);
+          if (Math.hypot(Q.x - P.x, Q.y - P.y) <= S.length) want.set(`${keyOf(a)}>${keyOf(b)}`, [a, b, k === stitches.length - 1]);
+        }
+      }
+      for (const [k, g] of links) if (!want.has(k)) { g.remove(); links.delete(k); }
+      for (const [k, [a, b, newest]] of want) if (!links.has(k)) links.set(k, makeLink(a, b, newest && animateNewLink));
+      animateNewLink = false;
+    }
+
     function removeStitch(st) { const k = keyOf(st); elements.get(k)?.remove(); elements.delete(k); }
 
     function addStitch(clientX, clientY) {
@@ -255,6 +379,7 @@
       stitches.push(st);
       if (stitches.length > MAX_STITCHES) removeStitch(stitches.shift());
       renderStitch(st, !reduceMotion.matches);
+      animateNewLink = !reduceMotion.matches;
 
       // thread end dips into the stitch for a moment, like the needle pulling through
       pin = { x: r.left + (st.i + 0.5) * s, y: r.top + (st.j + 0.5) * s, until: performance.now() + 360 };
@@ -267,21 +392,18 @@
     function undo() { const st = stitches.pop(); if (!st) return; removeStitch(st); changed(); }
     function clearAll() { stitches.forEach(removeStitch); stitches = []; changed(); }
 
-    // Discreet "unpick" link in the footer, shown only while there are stitches.
-    let clearBtn = null;
-    const legal = document.querySelector('.site-footer .legal');
-    if (legal) {
-      clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'faden-clear';
-      clearBtn.textContent = 'Stiche auftrennen';
-      clearBtn.hidden = true;
-      clearBtn.addEventListener('click', clearAll);
-      legal.append(clearBtn);
-    }
+    // "Unpick" button fixed to the bottom right, shown only while there are stitches.
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'faden-clear';
+    clearBtn.textContent = 'Stiche auftrennen';
+    clearBtn.hidden = true;
+    clearBtn.addEventListener('click', clearAll);
+    document.body.append(clearBtn);
     function changed() {
       save(stitches);
-      if (clearBtn) clearBtn.hidden = !stitches.length;
+      clearBtn.hidden = !stitches.length;
+      syncLinks();
     }
 
     // A click can set a stitch (thread dips in) or open the lightbox (thread hides): wake the loop.
