@@ -553,3 +553,51 @@ body.lb-open { overflow: hidden; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 20px 14px; }
   .logo span { font-size: 15px; }
 }
+
+/* ---------- Faden und Kreuzstich (assets/js/faden.js) ---------- */
+
+body { position: relative; }
+html { overflow-x: clip; }
+
+#stitches {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  z-index: 50;            /* above content, below the fixed header */
+  pointer-events: none;
+}
+#stitches .st { filter: drop-shadow(0 .6px .5px rgba(0, 0, 0, .28)); }
+#stitches .holes { display: none; }
+#stitches.show-holes .holes { display: inline; }
+
+#thread {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 150;           /* above the header, below the lightbox */
+  pointer-events: none;
+}
+
+html.needle-on, html.needle-on body { cursor: none; }
+html.needle-on :is(a, button, input, label, summary, select) { cursor: pointer; }
+html.needle-on :is(input[type="text"], input[type="email"], textarea) { cursor: text; }
+/* The thread is hidden while the lightbox or mobile menu is open: give the normal cursor back. */
+html.needle-on body:is(.lb-open, .nav-open) { cursor: auto; }
+html.needle-on body.lb-open .lightbox :is(button) { cursor: pointer; }
+
+.faden-clear {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: .5em;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.faden-clear::before { content: "· "; text-decoration: none; display: inline-block; margin-right: .5em; }
+.faden-clear:hover { color: var(--accent); }

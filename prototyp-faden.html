@@ -1,0 +1,595 @@
+<title>Faden und Kreuzstich</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: the redesign's white portfolio page as a test surface, with a floating tuning panel bottom right.
+   Deliberately single (light) theme, because the real site is white only. */
+:root {
+  --bg: #ffffff;
+  --text: #666666;
+  --heading: #333333;
+  --muted: #a0a0a0;
+  --accent: #82c0c7;
+  --line: #e2e2e2;
+  --panel: #ffffff;
+  --panel-ink: #3a3a3a;
+  --font: "Open Sans", Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+html, body { background: var(--bg); }
+body {
+  position: relative;
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header like the redesign */
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-block: 12px; }
+.logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--heading); }
+.logo img { width: 40px; height: 40px; }
+.logo span { font-weight: 600; font-size: 17px; letter-spacing: .02em; line-height: 1.2; }
+.logo em { display: block; font-style: normal; font-weight: 400; font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 4px 22px; list-style: none; margin: 0; padding: 0; }
+nav a { color: var(--text); text-decoration: none; font-size: 14px; }
+nav a:hover, nav a:focus-visible { color: var(--accent); }
+
+.note {
+  margin-block: 24px 0;
+  padding: 14px 18px;
+  border: 1px dashed var(--accent);
+  color: var(--heading);
+  font-size: 14px;
+}
+.note strong { font-weight: 600; }
+
+.hero { margin-block: 24px 0; position: relative; }
+.hero img { display: block; width: 100%; max-height: 520px; object-fit: cover; }
+.hero figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.hero h2 { margin: 0; font-weight: 400; font-size: 18px; color: var(--heading); }
+
+h1, .section-title { font-weight: 300; color: var(--heading); text-wrap: balance; }
+.section-title { font-size: 28px; margin: 56px 0 8px; }
+.lead { max-width: 62ch; margin: 0 0 24px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid figure { margin: 0; }
+.grid img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.grid figcaption { font-size: 13px; color: var(--muted); padding-top: 6px; }
+@media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.site-footer { margin-top: 64px; border-top: 1px solid var(--line); padding-block: 28px 120px; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* ---------- Effect layers ---------- */
+#aida {
+  position: absolute; inset: 0; z-index: 40; pointer-events: none;
+  background-image: radial-gradient(circle at 0 0, rgba(60, 60, 60, .28) 1px, transparent 1.6px);
+  opacity: 0; transition: opacity .2s;
+}
+#aida.on { opacity: 1; }
+#stitches { position: absolute; left: 50%; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 50; pointer-events: none; }
+#stitches .st { filter: drop-shadow(0 .6px .5px rgba(0, 0, 0, .28)); }
+#stitches .holes { display: none; }
+#stitches.show-holes .holes { display: inline; }
+#thread { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; }
+
+html.needle-on, html.needle-on body { cursor: none; }
+html.needle-on a, html.needle-on button, html.needle-on input, html.needle-on label,
+html.needle-on summary, html.needle-on select { cursor: pointer; }
+html.needle-on .panel, html.needle-on .panel * { cursor: auto; }
+html.needle-on .panel button, html.needle-on .panel summary, html.needle-on .panel label, html.needle-on .panel input { cursor: pointer; }
+
+/* ---------- Tuning panel ---------- */
+.panel {
+  position: fixed; z-index: 70;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 300px; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--panel); color: var(--panel-ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  font-size: 13px; line-height: 1.4;
+}
+.panel summary { padding: 12px 16px; font-weight: 600; letter-spacing: .02em; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.panel summary::-webkit-details-marker { display: none; }
+.panel summary::after { content: "–"; color: var(--muted); font-weight: 400; }
+.panel details:not([open]) summary::after { content: "+"; }
+.panel .body { display: grid; gap: 14px; padding: 0 16px 16px; }
+.row { display: grid; gap: 4px; }
+.row label, .row .lbl { display: flex; justify-content: space-between; color: var(--panel-ink); }
+.row output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.row input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); outline: 1px solid var(--line); padding: 0; }
+.swatch[aria-pressed="true"] { outline: 2px solid var(--panel-ink); }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.checks label { display: flex; gap: 6px; align-items: center; }
+.checks input { accent-color: var(--accent); margin: 0; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.panel button.btn {
+  font: inherit; font-size: 12px; padding: 6px 10px;
+  background: var(--bg); color: var(--panel-ink);
+  border: 1px solid var(--line);
+}
+.panel button.btn:hover { border-color: var(--accent); }
+.panel button.btn.danger { color: #a8322d; }
+.panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.meta { color: var(--muted); font-size: 12px; }
+.panel pre { margin: 0; padding: 8px; background: #f6f7f7; border: 1px solid var(--line); font-size: 11px; white-space: pre-wrap; word-break: break-all; }
+</style>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="index.html">
+      <img src="assets/img/cropped-Fiberart-by-Christine-Guttmann-180x180.png" alt="">
+      <span>christine guttmann<em>Fiber Art</em></span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="#">Home</a></li>
+        <li><a href="#">Aktuell</a></li>
+        <li><a href="#">Ausstellungen</a></li>
+        <li><a href="#projekte">Projekte</a></li>
+        <li><a href="#">Vita</a></li>
+        <li><a href="#">Kontakt</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="note"><strong>Prototyp: Faden und Kreuzstich.</strong> Bewegen Sie die Maus, dann hängt ein Faden an der Nadel. Klicken Sie irgendwo auf die Seite, um einen Kreuzstich zu setzen. Auf Links und Schaltflächen wird nicht gestickt. Rechts unten lassen sich Faden, Raster und Farben einstellen.</p>
+
+  <figure class="hero">
+    <img src="assets/img/Ausstellung-Menschenbilder-Gallerie-Daboga-2017-Christine-Guttmann.jpg" alt="Ausstellungsansicht Galerie DABOGA Frohnleiten 2017">
+    <figcaption><h2>Galerie DABOGA, Frohnleiten</h2>„Menschenbilder“, 2017</figcaption>
+  </figure>
+
+  <h1 class="section-title" id="projekte">projekte</h1>
+  <p class="lead">Fiber Art, textile Kunst aus Graz: Lebensmuster, Farbefaden, Strichfaden, Filzwerk, Fotoaspekte.</p>
+
+  <div class="grid">
+    <figure><img src="assets/img/Christine-Guttmann_FarbeStich_7602.jpg" alt="Werk aus der Serie Farbefaden" loading="lazy"><figcaption>Farbefaden</figcaption></figure>
+    <figure><img src="assets/img/Christine-Guttmann_StrichStich_7688.jpg" alt="Werk aus der Serie Strichfaden" loading="lazy"><figcaption>Strichfaden</figcaption></figure>
+    <figure><img src="assets/img/Christine-Guttmann_Filzkunst_7726.jpg" alt="Werk aus der Serie Filzwerk" loading="lazy"><figcaption>Filzwerk</figcaption></figure>
+    <figure><img src="assets/img/Christine-Guttmann_LebensmusterA_3830.jpg" alt="Werk aus der Serie Lebensmuster" loading="lazy"><figcaption>Lebensmuster</figcaption></figure>
+    <figure><img src="assets/img/Farbspule.jpg" alt="Farbspule" loading="lazy"><figcaption>Farbefaden</figcaption></figure>
+    <figure><img src="assets/img/Christine-Guttmann_StrichStich_7681-1.jpg" alt="Werk aus der Serie Strichfaden" loading="lazy"><figcaption>Strichfaden</figcaption></figure>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">© Christine Guttmann · Fiber Art · Graz</div>
+</footer>
+
+<!-- Effect layers -->
+<div id="aida" aria-hidden="true"></div>
+<svg id="stitches" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+<canvas id="thread" aria-hidden="true"></canvas>
+
+<!-- Tuning panel -->
+<aside class="panel" aria-label="Einstellungen für Faden und Kreuzstich">
+  <details open>
+    <summary>faden &amp; stich</summary>
+    <div class="body">
+      <div class="row">
+        <label for="len">Fadenlänge <output id="len-out"></output></label>
+        <input type="range" id="len" min="40" max="320" step="10">
+      </div>
+      <div class="row">
+        <label for="weight">Schwere <output id="weight-out"></output></label>
+        <input type="range" id="weight" min="1" max="10" step="1">
+      </div>
+      <div class="row">
+        <label for="wth">Fadenstärke <output id="wth-out"></output></label>
+        <input type="range" id="wth" min="1" max="4" step="0.5">
+      </div>
+      <div class="row">
+        <label for="grid">Rasterweite (Stichgröße) <output id="grid-out"></output></label>
+        <input type="range" id="grid" min="6" max="28" step="1">
+      </div>
+      <div class="row">
+        <span class="lbl" id="swatch-lbl">Garnfarbe</span>
+        <div class="swatches" id="swatches" role="group" aria-labelledby="swatch-lbl"></div>
+      </div>
+      <div class="row">
+        <label for="every">Farbe wechseln alle <output id="every-out"></output></label>
+        <input type="range" id="every" min="0" max="20" step="1">
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="thread-on"> Faden</label>
+        <label><input type="checkbox" id="needle"> Nadel</label>
+        <label><input type="checkbox" id="holes"> Einstichlöcher</label>
+        <label><input type="checkbox" id="aida-on"> Stoffraster</label>
+        <label><input type="checkbox" id="keep"> Stiche merken</label>
+        <label><input type="checkbox" id="anim"> Animation</label>
+      </div>
+      <div class="buttons">
+        <button type="button" class="btn" id="undo">letzten Stich auftrennen</button>
+        <button type="button" class="btn danger" id="clear">alle auftrennen</button>
+      </div>
+      <div class="meta" id="status"></div>
+      <div class="row">
+        <div class="lbl">Aktuelle Werte <button type="button" class="btn" id="copy">kopieren</button></div>
+        <pre id="config"></pre>
+      </div>
+    </div>
+  </details>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- settings ----------
+  const PALETTE = [
+    { name: 'Krapprot', hex: '#a8322d' },
+    { name: 'Indigo', hex: '#2b3f6b' },
+    { name: 'Ocker', hex: '#c08a2b' },
+    { name: 'Moos', hex: '#5d6b3a' },
+    { name: 'Türkis', hex: '#5fa9b2' },
+    { name: 'Anthrazit', hex: '#3a3a3a' },
+  ];
+  const DEFAULTS = {
+    length: 150, weight: 5, width: 2, grid: 12, color: 0, every: 0,
+    thread: true, needle: true, holes: true, aida: false, keep: true, anim: true,
+  };
+  const KEY_SETTINGS = 'gt-faden-settings-v1';
+  const KEY_STITCHES = 'gt-faden-stitches-v1';
+  const load = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; } catch { return fallback; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: fine */ } };
+
+  const S = Object.assign({}, DEFAULTS, load(KEY_SETTINGS, {}));
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  const NO_STITCH = 'a, button, input, select, textarea, label, summary, .panel, [data-no-stitch]';
+
+  let colorIdx = S.color;
+  let stitchCount = 0;
+
+  // ---------- thread (verlet rope on canvas) ----------
+  const canvas = document.getElementById('thread');
+  const ctx = canvas.getContext('2d');
+  const N = 26;
+  let pts = [];
+  let dpr = 1, vw = 0, vh = 0;
+  const mouse = { x: -999, y: -999, inside: false, overUI: false, overLink: false };
+  let pin = null; // {x, y, until}
+  let raf = 0;
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vw = innerWidth; vh = innerHeight;
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // Needle geometry: tip at the cursor hotspot, eye up and to the right.
+  const NEEDLE_LEN = 30;
+  const U = (() => { const x = 1, y = -1.7, l = Math.hypot(x, y); return { x: x / l, y: y / l }; })();
+  function anchor() {
+    if (S.needle && !mouse.overLink) return { x: mouse.x + U.x * (NEEDLE_LEN - 4), y: mouse.y + U.y * (NEEDLE_LEN - 4) };
+    return { x: mouse.x + 1, y: mouse.y + 1 };
+  }
+  function resetRope() {
+    const a = anchor(), seg = S.length / (N - 1);
+    pts = Array.from({ length: N }, (_, i) => ({ x: a.x, y: a.y + i * seg, px: a.x, py: a.y + i * seg }));
+  }
+
+  function threadActive() { return S.thread && finePointer.matches && !reduceMotion.matches; }
+
+  function step() {
+    const a = anchor();
+    const seg = S.length / (N - 1);
+    const g = 0.07 * S.weight;
+    const damp = 0.982;
+    const p0 = pts[0];
+    p0.x = p0.px = a.x; p0.y = p0.py = a.y;
+    for (let i = 1; i < N; i++) {
+      const p = pts[i];
+      const vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp;
+      p.px = p.x; p.py = p.y;
+      p.x += vx; p.y += vy + g;
+    }
+    const pinned = pin && performance.now() < pin.until;
+    if (!pinned) pin = null;
+    for (let k = 0; k < 18; k++) {
+      for (let i = 0; i < N - 1; i++) {
+        const p = pts[i], q = pts[i + 1];
+        const dx = q.x - p.x, dy = q.y - p.y;
+        const d = Math.hypot(dx, dy) || 1e-6;
+        const diff = (d - seg) / d;
+        if (i === 0) { q.x -= dx * diff; q.y -= dy * diff; }
+        else if (pinned && i === N - 2) { p.x += dx * diff; p.y += dy * diff; }
+        else { p.x += dx * diff * 0.5; p.y += dy * diff * 0.5; q.x -= dx * diff * 0.5; q.y -= dy * diff * 0.5; }
+      }
+      if (pinned) { const e = pts[N - 1]; e.x = pin.x; e.y = pin.y; }
+    }
+  }
+
+  function tracePath() {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < N - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+    }
+    ctx.lineTo(pts[N - 1].x, pts[N - 1].y);
+  }
+
+  function drawNeedle() {
+    const tx = mouse.x, ty = mouse.y;
+    const ex = tx + U.x * NEEDLE_LEN, ey = ty + U.y * NEEDLE_LEN;
+    const nx = -U.y, ny = U.x; // perpendicular
+    ctx.lineCap = 'round';
+    // body, tapering to the tip
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(ex + nx * 1.3, ey + ny * 1.3);
+    ctx.lineTo(ex - nx * 1.3, ey - ny * 1.3);
+    ctx.closePath();
+    ctx.fillStyle = '#8f969c';
+    ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = '#8f969c';
+    ctx.beginPath(); ctx.moveTo(tx + U.x * 10, ty + U.y * 10); ctx.lineTo(ex, ey); ctx.stroke();
+    // highlight
+    ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.moveTo(tx + U.x * 6 + nx * 0.5, ty + U.y * 6 + ny * 0.5); ctx.lineTo(ex - U.x * 6 + nx * 0.6, ey - U.y * 6 + ny * 0.6); ctx.stroke();
+    // eye
+    const hx = tx + U.x * (NEEDLE_LEN - 4), hy = ty + U.y * (NEEDLE_LEN - 4);
+    ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(hx - U.x * 2.4, hy - U.y * 2.4); ctx.lineTo(hx + U.x * 2.4, hy + U.y * 2.4); ctx.stroke();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, vw, vh);
+    if (!mouse.inside || mouse.overUI) return;
+    const color = PALETTE[colorIdx].hex;
+    const w = S.width;
+    const showNeedle = S.needle && !mouse.overLink;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // short tail on the far side of the eye (behind the needle)
+    if (showNeedle) {
+      const a = pts[0];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(a.x + 6, a.y + 2, a.x + 7, a.y + 13);
+      ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
+      drawNeedle();
+    }
+
+    // main thread
+    tracePath();
+    ctx.lineWidth = w; ctx.strokeStyle = color; ctx.setLineDash([]); ctx.stroke();
+    // twisted-ply highlight
+    tracePath();
+    ctx.lineWidth = Math.max(0.6, w * 0.45);
+    ctx.strokeStyle = 'rgba(255,255,255,.38)';
+    ctx.setLineDash([w * 1.1, w * 1.7]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // knot at the end
+    const e = pts[N - 1];
+    ctx.beginPath(); ctx.arc(e.x, e.y, w * 0.95, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+  }
+
+  function loop() {
+    raf = 0;
+    if (!threadActive() || document.hidden) { ctx.clearRect(0, 0, vw, vh); return; }
+    step(); draw();
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop() { if (!raf && threadActive() && !document.hidden) raf = requestAnimationFrame(loop); }
+
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const wasOut = !mouse.inside;
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true;
+    mouse.overUI = !!e.target.closest('.panel');
+    mouse.overLink = !mouse.overUI && !!e.target.closest('a, button, input, select, label, summary');
+    if (wasOut) resetRope();
+    startLoop();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.inside = false; });
+  document.addEventListener('visibilitychange', startLoop);
+  addEventListener('resize', () => { resizeCanvas(); positionAida(); });
+
+  // ---------- stitches (SVG in page coordinates, grid centred on the page) ----------
+  const svg = document.getElementById('stitches');
+  const aida = document.getElementById('aida');
+  const NS = 'http://www.w3.org/2000/svg';
+  let stitches = []; // {i, j, s, c, seed}
+  const elements = new Map(); // key -> <g>
+  const keyOf = (st) => `${st.s}:${st.i}:${st.j}`;
+
+  function rng(seed) { // mulberry32
+    return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function el(name, attrs) { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; }
+
+  function leg(g, x1, y1, x2, y2, bend, s, color, delay, animate) {
+    const mx = (x1 + x2) / 2 - (y2 - y1) * bend, my = (y1 + y2) / 2 + (x2 - x1) * bend;
+    const d = `M${x1.toFixed(2)} ${y1.toFixed(2)} Q${mx.toFixed(2)} ${my.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+    const len = Math.hypot(x2 - x1, y2 - y1) * 1.02;
+    const w = s * 0.3;
+    const base = el('path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round' });
+    const ply = el('path', { d, fill: 'none', stroke: 'rgba(255,255,255,.34)', 'stroke-width': w * 0.34, 'stroke-linecap': 'round', 'stroke-dasharray': `${(s * 0.15).toFixed(2)} ${(s * 0.2).toFixed(2)}` });
+    g.append(base, ply);
+    if (animate && base.animate) {
+      const dur = 140;
+      base.style.strokeDasharray = `${len} ${len + s}`;
+      base.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: 'ease-in', fill: 'backwards' });
+      ply.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: delay + dur, fill: 'backwards' });
+    }
+  }
+
+  function renderStitch(st, animate) {
+    const s = st.s, cx = (st.i + 0.5) * s, cy = (st.j + 0.5) * s, h = s / 2 - s * 0.13;
+    const r = rng(st.seed);
+    const jit = () => (r() - 0.5) * s * 0.1;
+    const g = el('g', { class: 'st' });
+    const holes = el('g', { class: 'holes', fill: 'rgba(0,0,0,.28)' });
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) holes.append(el('circle', { cx: cx + dx * s / 2, cy: cy + dy * s / 2, r: Math.max(0.6, s * 0.055) }));
+    g.append(holes);
+    // bottom leg "/" first, then top leg "\" as in real cross stitch
+    leg(g, cx - h + jit(), cy + h + jit(), cx + h + jit(), cy - h + jit(), (r() - 0.5) * 0.12, s, st.c, 0, animate);
+    leg(g, cx - h + jit(), cy - h + jit(), cx + h + jit(), cy + h + jit(), (r() - 0.5) * 0.12, s, st.c, 170, animate);
+    svg.append(g);
+    elements.set(keyOf(st), g);
+  }
+
+  function originRect() { return svg.getBoundingClientRect(); } // svg sits at left:50%, top:0 of the page
+
+  function addStitch(clientX, clientY) {
+    const r = originRect();
+    const s = S.grid;
+    const st = {
+      i: Math.floor((clientX - r.left) / s), j: Math.floor((clientY - r.top) / s),
+      s, c: PALETTE[colorIdx].hex, seed: (Math.random() * 2 ** 31) | 0,
+    };
+    const k = keyOf(st);
+    if (elements.has(k)) { // same cell: replace (lets you re-colour a stitch)
+      elements.get(k).remove(); elements.delete(k);
+      stitches = stitches.filter((x) => keyOf(x) !== k);
+    }
+    stitches.push(st);
+    if (stitches.length > 3000) { const old = stitches.shift(); const ok = keyOf(old); elements.get(ok)?.remove(); elements.delete(ok); }
+    renderStitch(st, S.anim && !reduceMotion.matches);
+
+    // thread end dips into the stitch for a moment, like the needle pulling through
+    pin = { x: r.left + (st.i + 0.5) * s, y: r.top + (st.j + 0.5) * s, until: performance.now() + 360 };
+
+    stitchCount++;
+    if (S.every > 0 && stitchCount % S.every === 0) colorIdx = (colorIdx + 1) % PALETTE.length;
+    persist(); updateStatus(); renderSwatches();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.target.closest(NO_STITCH)) return;
+    if (String(getSelection?.() || '').length) return; // user was selecting text
+    addStitch(e.clientX, e.clientY);
+  });
+
+  function persist() { if (S.keep) save(KEY_STITCHES, stitches); }
+  function undo() {
+    const st = stitches.pop(); if (!st) return;
+    const k = keyOf(st); elements.get(k)?.remove(); elements.delete(k);
+    persist(); updateStatus();
+  }
+  function clearAll() {
+    stitches = []; elements.forEach((g) => g.remove()); elements.clear();
+    persist(); updateStatus();
+  }
+
+  function positionAida() {
+    const r = originRect(), b = document.body.getBoundingClientRect();
+    const s = S.grid;
+    const ox = ((r.left - b.left) % s + s) % s, oy = ((r.top - b.top) % s + s) % s;
+    aida.style.backgroundSize = `${s}px ${s}px`;
+    aida.style.backgroundPosition = `${ox}px ${oy}px`;
+  }
+
+  // ---------- panel ----------
+  const $ = (id) => document.getElementById(id);
+  const ranges = [
+    ['len', 'length', (v) => `${v} px`],
+    ['weight', 'weight', (v) => `${v}`],
+    ['wth', 'width', (v) => `${v} px`],
+    ['grid', 'grid', (v) => `${v} px`],
+    ['every', 'every', (v) => (+v === 0 ? 'nie' : `${v} Stiche`)],
+  ];
+  const checks = [['thread-on', 'thread'], ['needle', 'needle'], ['holes', 'holes'], ['aida-on', 'aida'], ['keep', 'keep'], ['anim', 'anim']];
+
+  function applyClasses() {
+    document.documentElement.classList.toggle('needle-on', S.needle && threadActive());
+    svg.classList.toggle('show-holes', S.holes);
+    aida.classList.toggle('on', S.aida);
+  }
+  function renderSwatches() {
+    const box = $('swatches');
+    if (!box.childElementCount) {
+      PALETTE.forEach((p, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'swatch'; b.style.background = p.hex;
+        b.title = p.name; b.setAttribute('aria-label', p.name);
+        b.addEventListener('click', () => { colorIdx = i; S.color = i; changed(); });
+        box.append(b);
+      });
+    }
+    [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === colorIdx)));
+  }
+  function updateStatus() {
+    const notes = [];
+    notes.push(`${stitches.length} ${stitches.length === 1 ? 'Stich' : 'Stiche'} auf der Seite`);
+    if (reduceMotion.matches) notes.push('Ihr System wünscht weniger Bewegung: Faden und Animation sind aus.');
+    else if (!finePointer.matches) notes.push('Touch-Gerät: kein Faden, Tippen setzt Stiche.');
+    $('status').textContent = notes.join(' · ');
+  }
+  function updateConfig() {
+    const cfg = {
+      fadenlaenge: S.length, schwere: S.weight, fadenstaerke: S.width, raster: S.grid,
+      farbe: PALETTE[S.color].hex, farbwechselAlle: S.every,
+      faden: S.thread, nadel: S.needle, einstichloecher: S.holes, stichSpeichern: S.keep, animation: S.anim,
+    };
+    $('config').textContent = JSON.stringify(cfg, null, 2);
+  }
+  function changed() {
+    save(KEY_SETTINGS, S);
+    ranges.forEach(([id, key, fmt]) => { $(id + '-out').textContent = fmt(S[key]); });
+    applyClasses(); renderSwatches(); positionAida(); updateConfig(); updateStatus();
+    if (!S.keep) { try { localStorage.removeItem(KEY_STITCHES); } catch {} } else persist();
+    startLoop();
+  }
+
+  ranges.forEach(([id, key]) => {
+    const input = $(id); input.value = S[key];
+    input.addEventListener('input', () => { S[key] = +input.value; changed(); });
+  });
+  checks.forEach(([id, key]) => {
+    const input = $(id); input.checked = !!S[key];
+    input.addEventListener('change', () => { S[key] = input.checked; changed(); });
+  });
+  $('undo').addEventListener('click', undo);
+  let clearArmed = 0;
+  $('clear').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (!clearArmed) {
+      b.textContent = 'wirklich alle?';
+      clearArmed = setTimeout(() => { clearArmed = 0; b.textContent = 'alle auftrennen'; }, 3000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = 0; b.textContent = 'alle auftrennen';
+    clearAll();
+  });
+  $('copy').addEventListener('click', (e) => {
+    const b = e.currentTarget, text = $('config').textContent;
+    const done = (msg) => { b.textContent = msg; setTimeout(() => { b.textContent = 'kopieren'; }, 1500); };
+    const fallback = () => { const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents($('config')); sel.removeAllRanges(); sel.addRange(rg); done('markiert'); };
+    try { navigator.clipboard.writeText(text).then(() => done('kopiert'), fallback); } catch { fallback(); }
+  });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea')) { e.preventDefault(); undo(); } });
+  reduceMotion.addEventListener?.('change', changed);
+  finePointer.addEventListener?.('change', changed);
+
+  // ---------- boot ----------
+  resizeCanvas();
+  resetRope();
+  if (S.keep) { stitches = load(KEY_STITCHES, []).filter((x) => x && Number.isFinite(x.i)); stitches.forEach((st) => renderStitch(st, false)); }
+  changed();
+})();
+</script>
