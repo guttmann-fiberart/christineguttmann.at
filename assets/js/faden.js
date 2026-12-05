@@ -121,29 +121,17 @@
       ctx.lineTo(pts[N - 1].x, pts[N - 1].y);
     }
 
-    function drawNeedle() {
-      const tx = mouse.x, ty = mouse.y;
-      const ex = tx + U.x * NEEDLE_LEN, ey = ty + U.y * NEEDLE_LEN;
-      const nx = -U.y, ny = U.x;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(ex + nx * 1.3, ey + ny * 1.3);
-      ctx.lineTo(ex - nx * 1.3, ey - ny * 1.3);
-      ctx.closePath();
-      ctx.fillStyle = '#8f969c';
-      ctx.fill();
-      ctx.lineWidth = 2.6; ctx.strokeStyle = '#8f969c';
-      ctx.beginPath(); ctx.moveTo(tx + U.x * 10, ty + U.y * 10); ctx.lineTo(ex, ey); ctx.stroke();
-      ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(255,255,255,.85)';
-      ctx.beginPath(); ctx.moveTo(tx + U.x * 6 + nx * 0.5, ty + U.y * 6 + ny * 0.5); ctx.lineTo(ex - U.x * 6 + nx * 0.6, ey - U.y * 6 + ny * 0.6); ctx.stroke();
-      const hx = tx + U.x * (NEEDLE_LEN - 4), hy = ty + U.y * (NEEDLE_LEN - 4);
-      ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(hx - U.x * 2.4, hy - U.y * 2.4); ctx.lineTo(hx + U.x * 2.4, hy + U.y * 2.4); ctx.stroke();
+    // The needle itself is a CSS cursor image (see style.css, html.needle-on), so the
+    // system draws it without lag; the canvas only draws the thread hanging from its eye.
+
+    let dirty = null; // area drawn last frame, cleared before the next one
+    function clearDirty() {
+      if (dirty) ctx.clearRect(dirty.x, dirty.y, dirty.w, dirty.h);
+      dirty = null;
     }
 
     function draw() {
-      ctx.clearRect(0, 0, vw, vh);
+      clearDirty();
       if (!mouse.inside || hidden()) return;
       const color = PALETTE[colorIdx];
       const w = S.width;
@@ -155,7 +143,6 @@
         ctx.moveTo(a.x, a.y);
         ctx.quadraticCurveTo(a.x + 6, a.y + 2, a.x + 7, a.y + 13);
         ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
-        drawNeedle();
       }
 
       tracePath();
@@ -169,29 +156,46 @@
       const e = pts[N - 1]; // knot
       ctx.beginPath(); ctx.arc(e.x, e.y, w * 0.95, 0, Math.PI * 2);
       ctx.fillStyle = color; ctx.fill();
+
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of pts) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+      const m = w * 2 + 16; // line width, knot, tail
+      dirty = { x: Math.floor(x0 - m), y: Math.floor(y0 - m), w: Math.ceil(x1 - x0 + 2 * m), h: Math.ceil(y1 - y0 + 2 * m) };
+    }
+
+    // Stop redrawing once the thread hangs still; the next pointer move restarts it.
+    let still = 0;
+    function settled() {
+      let max = 0;
+      for (const p of pts) { const d = Math.abs(p.x - p.px) + Math.abs(p.y - p.py); if (d > max) max = d; }
+      still = max < 0.02 && !pin ? still + 1 : 0;
+      return still > 20;
     }
 
     function loop() {
       raf = 0;
-      if (!threadActive() || document.hidden || !mouse.inside) { ctx.clearRect(0, 0, vw, vh); return; }
+      if (!threadActive() || document.hidden || !mouse.inside || hidden()) { clearDirty(); return; }
       step(); draw();
-      raf = requestAnimationFrame(loop);
+      if (!settled()) raf = requestAnimationFrame(loop);
     }
-    function startLoop() { if (!raf && threadActive() && !document.hidden) raf = requestAnimationFrame(loop); }
+    function startLoop() { still = 0; if (!raf && threadActive() && !document.hidden) raf = requestAnimationFrame(loop); }
 
     function applyClasses() { root.classList.toggle('needle-on', S.needle && threadActive()); }
 
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       const wasOut = !mouse.inside;
-      mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true;
+      // Use the browser's predicted position where available, so the thread keeps up with the cursor.
+      const pred = e.getPredictedEvents?.();
+      const last = pred && pred.length ? pred[pred.length - 1] : e;
+      mouse.x = last.clientX; mouse.y = last.clientY; mouse.inside = true;
       mouse.overLink = !!(e.target.closest && e.target.closest(NO_NEEDLE));
       if (wasOut) resetRope();
       startLoop();
     }, { passive: true });
-    root.addEventListener('pointerleave', () => { mouse.inside = false; });
+    root.addEventListener('pointerleave', () => { mouse.inside = false; startLoop(); });
     document.addEventListener('visibilitychange', startLoop);
-    addEventListener('resize', resizeCanvas);
+    addEventListener('resize', () => { resizeCanvas(); dirty = null; startLoop(); });
 
     // ---------- stitches (SVG in page coordinates, grid centred on the page) ----------
     let stitches = []; // {i, j, s, c, seed}
@@ -280,6 +284,8 @@
       if (clearBtn) clearBtn.hidden = !stitches.length;
     }
 
+    // A click can set a stitch (thread dips in) or open the lightbox (thread hides): wake the loop.
+    document.addEventListener('click', startLoop, true);
     document.addEventListener('click', (e) => {
       if (e.button !== 0 || e.defaultPrevented || hidden()) return;
       if (!e.target.closest || e.target.closest(NO_STITCH)) return;

@@ -582,7 +582,8 @@ html { overflow-x: clip; }
   pointer-events: none;
 }
 
-html.needle-on, html.needle-on body { cursor: none; }
+/* The needle is the real cursor (hotspot at the tip), so it never lags; faden.js draws only the thread. */
+html.needle-on, html.needle-on body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M2 30L18.33 4.8L16.09 3.48Z' fill='%238f969c'/%3E%3Cpath d='M7.07 21.38L17.21 4.14' stroke='%238f969c' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M5.47 25.08L14.69 9.62' stroke='%23fff' stroke-opacity='.85' stroke-width='.8' stroke-linecap='round'/%3E%3Cpath d='M13.97 9.66L16.4 5.52' stroke='%23fff' stroke-linecap='round'/%3E%3C/svg%3E") 2 30, auto; }
 html.needle-on :is(a, button, input, label, summary, select) { cursor: pointer; }
 html.needle-on :is(input[type="text"], input[type="email"], textarea) { cursor: text; }
 /* The thread is hidden while the lightbox or mobile menu is open: give the normal cursor back. */
