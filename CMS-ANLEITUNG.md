@@ -69,6 +69,33 @@ Danach nur noch Titel und Text anpassen.
 
 ---
 
+## 4a. Stickerei von der Leinwand übernehmen
+
+Auf der Seite **Leinwand** kann jede:r sticken und das Ergebnis mit
+**„Exportieren"** als Datei (`stickerei-….json`) speichern — zum Beispiel
+um sie dir zu schicken. Mit **„Per E-Mail senden"** geht das direkt an
+fiberart@christineguttmann.at: Am Handy wird die Datei gleich mitgeschickt,
+am Computer wird sie heruntergeladen und die Besucher:innen hängen sie an
+die vorbereitete E-Mail an. Die angehängte `.json`-Datei speicherst du und
+importierst sie wie unten beschrieben.
+
+So kommt die Stickerei auf die Website:
+
+1. Im Editor oben auf **Stickerei** klicken und die Datei wählen.
+2. Bei **„Wohin damit?"** gibt es zwei Möglichkeiten:
+   - **Als eigene Seite in der Galerie „Stickereien"** (Standard) — Titel und
+     auf Wunsch den Namen eingeben. Die Stickerei bekommt eine eigene Seite,
+     und auf der Seite **Stickereien** erscheint ein Vorschaubild mit Link.
+   - **Auf eine bestimmte Seite legen** (z. B. die Startseite) — die Stiche
+     liegen dann über dem Seiteninhalt. Eine neue Datei ersetzt die alte.
+3. Bestätigen — die Vorschau zeigt das Ergebnis sofort.
+4. Mit **Veröffentlichen** geht es online.
+
+Im selben Fenster steht unten die Liste der Galerie-Stickereien; dort lässt
+sich jede mit **Entfernen** (zweimal klicken) wieder herausnehmen.
+
+---
+
 ## 5. Speichern und veröffentlichen
 
 Oben rechts gibt es zwei Knöpfe:

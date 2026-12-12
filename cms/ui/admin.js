@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 const el = {
   pages: $('pages'), state: $('state'), hint: $('hint'),
-  save: $('btn-save'), publish: $('btn-publish'), discard: $('btn-discard'),
+  save: $('btn-save'), publish: $('btn-publish'), discard: $('btn-discard'), stickerei: $('btn-stickerei'),
   preview: $('preview'), toast: $('toast'),
   picker: $('picker'), thumbs: $('picker-thumbs'), search: $('picker-search'),
   pickerFile: $('picker-file'), pickerClose: $('picker-close'),
@@ -545,11 +545,148 @@ window.CMSAdmin = {
   },
 };
 
+/* ---------- embroidery (Stickerei) ---------- */
+
+/* A visitor stitches on "Leinwand" and exports a .json file. Here it becomes
+ * either its own page in the gallery "Stickereien" (stickereien/…html) or is
+ * laid onto an existing page. It goes online with the next "Veröffentlichen". */
+const GALLERY = '__galerie';
+const GALLERY_PAGE = 'stickereien.html';
+
+function showPage(file) {
+  if (file === currentPage) el.preview.contentWindow.location.reload();
+  else goToPage(file);
+}
+
+function textInput(placeholder, maxLength) {
+  const i = document.createElement('input');
+  i.type = 'text';
+  i.placeholder = placeholder;
+  i.maxLength = maxLength;
+  return i;
+}
+
+async function stickerei() {
+  if (dirty) {
+    await save();
+    if (dirty) return;
+  }
+  await refreshState();
+
+  const select = document.createElement('select');
+  select.className = 'dialog-select';
+  const og = document.createElement('option');
+  og.value = GALLERY;
+  og.textContent = 'Als eigene Seite in der Galerie „Stickereien“';
+  select.appendChild(og);
+  for (const pg of state.pages) {
+    if (pg.file === GALLERY_PAGE) continue;
+    const o = document.createElement('option');
+    o.value = pg.file;
+    o.textContent = `Auf die Seite „${pg.title}“ legen` + (pg.stickerei ? ` (ersetzt ${pg.stickerei} Stiche)` : '');
+    select.appendChild(o);
+  }
+
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = '.json,application/json';
+
+  const title = textInput('Titel, z. B. „Sommerwiese“', 80);
+  const name = textInput('Name der Stickerin / des Stickers (freiwillig)', 60);
+  const galleryFields = document.createElement('div');
+  galleryFields.className = 'dialog-fields';
+  galleryFields.append(title, name);
+
+  const pageInfo = () => state.pages.find((pg) => pg.file === select.value) || {};
+  const removeBtn = button('Stickerei von der Seite entfernen', 'ghost danger', () => send('/api/stickerei', { page: select.value, remove: true }));
+  const importBtn = button('Importieren', 'primary', async () => {
+    const f = file.files[0];
+    if (!f) { toast('Bitte zuerst eine Datei wählen.', true); return; }
+    let data;
+    try { data = JSON.parse(await f.text()); }
+    catch { toast('Die Datei ist keine gültige Stickerei-Datei.', true); return; }
+    if (select.value === GALLERY) {
+      if (!title.value.trim()) { toast('Bitte einen Titel angeben.', true); title.focus(); return; }
+      send('/api/galerie', { data, title: title.value, name: name.value });
+    } else {
+      send('/api/stickerei', { page: select.value, data });
+    }
+  });
+  const sync = () => {
+    const gallery = select.value === GALLERY;
+    galleryFields.hidden = !gallery;
+    removeBtn.hidden = gallery || !pageInfo().stickerei;
+    importBtn.textContent = gallery ? 'In der Galerie veröffentlichen' : pageInfo().stickerei ? 'Ersetzen' : 'Importieren';
+  };
+  select.addEventListener('change', sync);
+  sync();
+
+  async function send(url, body) {
+    try {
+      const result = await api(url, { method: 'POST', body: JSON.stringify(body) });
+      state.git = result.git;
+      closeDialog();
+      await refreshState();
+      if (url === '/api/galerie') {
+        showPage(GALLERY_PAGE);
+        toast(body.remove ? 'Aus der Galerie entfernt' : `„${body.title.trim()}“ mit ${result.count} Stichen in die Galerie gestellt — zum Online-Stellen „Veröffentlichen“`);
+      } else {
+        const t = (state.pages.find((pg) => pg.file === body.page) || {}).title || body.page;
+        showPage(body.page);
+        toast(body.remove ? `Stickerei von „${t}“ entfernt` : `${result.count} Stiche auf „${t}“ gesetzt — zum Online-Stellen „Veröffentlichen“`);
+      }
+    } catch (err) {
+      toast(`Nicht übernommen: ${err.message}`, true);
+    }
+  }
+
+  // Already in the gallery: each can be taken out again (second click confirms).
+  const listed = [];
+  if (state.galerie && state.galerie.length) {
+    const ul = document.createElement('ul');
+    ul.className = 'dialog-list';
+    for (const g of state.galerie) {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = `${g.title}${g.name ? ` — ${g.name}` : ''} (${g.count} Stiche)`;
+      let armed = 0;
+      const del = button('Entfernen', 'ghost danger', (e) => {
+        const b = e.currentTarget;
+        if (!armed) {
+          b.textContent = 'Wirklich?';
+          armed = setTimeout(() => { armed = 0; b.textContent = 'Entfernen'; }, 3000);
+          return;
+        }
+        clearTimeout(armed);
+        send('/api/galerie', { remove: g.slug });
+      });
+      li.append(label, del);
+      ul.appendChild(li);
+    }
+    listed.push(p('Schon in der Galerie:'), ul);
+  }
+
+  dialog('Stickerei importieren', [
+    p('Auf der Seite „Leinwand“ kann man sticken und das Ergebnis mit „Exportieren“ als Datei speichern. Diese Datei hier wählen:'),
+    file,
+    p('Wohin damit?'),
+    select,
+    galleryFields,
+    p('Die Stiche erscheinen an derselben Stelle wie auf der Leinwand. Online geht es erst mit „Veröffentlichen“.'),
+    ...listed,
+  ], [
+    removeBtn,
+    button('Abbrechen', 'ghost', closeDialog),
+    importBtn,
+  ]);
+}
+
 /* ---------- wiring ---------- */
 
 el.save.addEventListener('click', save);
 el.publish.addEventListener('click', publish);
 el.discard.addEventListener('click', discard);
+el.stickerei.addEventListener('click', stickerei);
 el.pickerClose.addEventListener('click', () => closePicker(null));
 el.picker.addEventListener('click', (e) => { if (e.target === el.picker) closePicker(null); });
 el.search.addEventListener('input', () => renderThumbs(el.search.value));

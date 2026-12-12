@@ -92,7 +92,7 @@ async function publish(message) {
 /** Discard all uncommitted changes (the editor's "undo everything"). */
 async function discardAll() {
   const reset = await run(['checkout', '--', '.']);
-  const clean = await run(['clean', '-fd', '--', 'assets/img']);
+  const clean = await run(['clean', '-fd', '--', 'assets/img', 'stickereien']);
   return { ok: reset.ok, detail: [reset.stderr, clean.stderr].filter(Boolean).join('\n') };
 }
 

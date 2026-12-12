@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leinwand — Christine Guttmann | Fiber Art</title>
+  <meta name="description" content="Eine leere Leinwand zum Sticken: Klicken Sie, um Kreuzstiche zu setzen.">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cropped-Fiberart-by-Christine-Guttmann-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/img/cropped-Fiberart-by-Christine-Guttmann-192x192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="logo" href="index.html">
+      <img src="assets/img/cropped-Fiberart-by-Christine-Guttmann-180x180.png" alt="">
+      <span>christine guttmann<em>Fiber Art</em></span>
+    </a>
+    <button class="nav-toggle" aria-label="Menü öffnen" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav id="top-nav" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html#aktuell">Aktuell</a></li>
+        <li><a href="ausstellungen.html">Ausstellungen</a></li>
+        <li><a href="index.html#projekte">Projekte</a></li>
+        <li><a href="vita.html">Vita</a></li>
+        <li><a href="leinwand.html" class="current">Leinwand</a></li>
+        <li><a href="stickereien.html">Stickereien</a></li>
+        <li><a href="kontakt.html">Kontakt</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <h1 data-cms="seitentitel" data-cms-kind="text" data-cms-label="Seitentitel">Leinwand</h1>
+  <p data-cms="seitenuntertitel" data-cms-kind="rich" data-cms-label="Untertitel">Eine leere Fläche zum Sticken — klicken Sie, um Kreuzstiche zu setzen.</p>
+</div>
+
+<div class="page leinwand"></div>
+
+<aside class="faden-panel" data-faden-panel data-no-stitch aria-label="Faden und Stich einstellen">
+  <details open>
+    <summary>Faden &amp; Stich</summary>
+    <div class="faden-panel-body">
+      <div class="row">
+        <label for="faden-len">Fadenlänge <output for="faden-len"></output></label>
+        <input type="range" id="faden-len" data-setting="length" min="40" max="320" step="10">
+      </div>
+      <div class="row">
+        <label for="faden-width">Fadenstärke <output for="faden-width"></output></label>
+        <input type="range" id="faden-width" data-setting="width" min="1" max="4" step="0.5">
+      </div>
+      <div class="row">
+        <label for="faden-grid">Stichgröße <output for="faden-grid"></output></label>
+        <input type="range" id="faden-grid" data-setting="grid" min="6" max="28" step="1">
+      </div>
+      <div class="row">
+        <span class="lbl" id="faden-color-lbl">Garnfarbe</span>
+        <div class="swatches" role="group" aria-labelledby="faden-color-lbl" data-swatches>
+          <label class="swatch swatch-custom" title="Eigene Farbe"><input type="color" aria-label="Eigene Garnfarbe"></label>
+        </div>
+      </div>
+      <div class="faden-panel-actions">
+        <div class="faden-panel-buttons">
+          <button type="button" class="faden-btn" data-faden-export disabled>Exportieren</button>
+          <button type="button" class="faden-btn" data-faden-mail="fiberart@christineguttmann.at" disabled>Per E-Mail senden</button>
+        </div>
+        <p class="faden-panel-note" data-faden-note aria-live="polite">Gefällt Ihnen Ihre Stickerei? Schicken Sie sie an Christine Guttmann – vielleicht erscheint sie bei den <a href="stickereien.html">Stickereien</a>.</p>
+      </div>
+    </div>
+  </details>
+</aside>
+
+<footer class="site-footer">
+  <p data-cms="footer-email" data-cms-kind="rich" data-cms-global data-cms-label="Footer: E-Mail"><a href="mailto:fiberart@christineguttmann.at">fiberart@christineguttmann.at</a></p>
+  <p class="fine" data-cms="footer-adresse" data-cms-kind="rich" data-cms-global data-cms-label="Footer: Adresse">Christine Guttmann · Klosterwiesgasse 44 · 8010 Graz · <a href="tel:+436508405066">+43&nbsp;650&nbsp;840&nbsp;50&nbsp;66</a></p>
+  <p class="fine legal">
+    <a href="impressum.html">Impressum</a> ·
+    <a href="datenschutz.html">Datenschutz</a> ·
+    <a href="leinwand.html">Leinwand</a> ·
+    <a href="stickereien.html">Stickereien</a> ·
+    © <span id="year">2026</span> Christine Guttmann
+  </p>
+</footer>
+
+<script src="assets/js/main.js"></script>
+<script src="assets/js/faden.js"></script>
+</body>
+</html>

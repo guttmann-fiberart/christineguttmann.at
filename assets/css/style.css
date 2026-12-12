@@ -327,6 +327,31 @@ a:hover { color: var(--heading); }
 }
 
 .prose { max-width: 700px; margin: 0 auto; }
+
+/* Visitor embroidery gallery (stickereien.html, filled by the CMS) */
+.stickerei-gallery {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 28px;
+}
+.stickerei-gallery a { display: grid; gap: 4px; color: var(--text); }
+.stickerei-gallery svg {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 14px;
+  margin-bottom: 8px;
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  transition: border-color .2s ease;
+}
+.stickerei-gallery a:hover svg { border-color: var(--accent); }
+.stickerei-title { color: var(--heading); font-weight: 600; }
+.stickerei-meta { font-size: 13px; color: var(--text-light); }
+.stickerei-empty { text-align: center; color: var(--text-light); }
+
+/* Empty stitching canvas (leinwand.html) */
+.leinwand { min-height: max(70vh, 520px); }
 .prose p + p { margin-top: 1.1em; }
 .prose h2 {
   margin: 2.2em 0 .6em;
@@ -512,7 +537,8 @@ body.lb-open { overflow: hidden; }
   .grid { grid-template-columns: repeat(3, 1fr); }
 }
 
-@media (max-width: 860px) {
+/* Burger menu below 1060px: the nine menu entries need about 1040px next to the logo. */
+@media (max-width: 1060px) {
   .nav-toggle { display: block; }
 
   #top-nav {
@@ -527,7 +553,7 @@ body.lb-open { overflow: hidden; }
     transition: max-height .3s ease;
   }
 
-  #top-nav.is-open { max-height: 420px; }
+  #top-nav.is-open { max-height: 520px; }
 
   #top-nav ul {
     flex-direction: column;
@@ -541,7 +567,9 @@ body.lb-open { overflow: hidden; }
   body.nav-open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
   body.nav-open .nav-toggle span:nth-child(2) { opacity: 0; }
   body.nav-open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+}
 
+@media (max-width: 860px) {
   .slider { height: 52vh; }
   .slide-caption h2 { font-size: 22px; }
 
@@ -609,3 +637,82 @@ html.needle-on body.lb-open .lightbox :is(button) { cursor: pointer; }
 .faden-clear:hover, .faden-clear:focus-visible { color: var(--accent); border-color: var(--accent); }
 .faden-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .faden-clear[hidden], body.lb-open .faden-clear { display: none; }
+
+/* Controls on the empty canvas page (leinwand.html) */
+.faden-panel {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 160;           /* above the thread, below the lightbox */
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - var(--header-h) - 32px);
+  overflow: auto;
+  background: rgba(255, 255, 255, .97);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.faden-panel summary {
+  padding: 10px 14px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.faden-panel summary::-webkit-details-marker { display: none; }
+.faden-panel summary::after { content: "–"; color: var(--text-light); font-weight: 400; }
+.faden-panel details:not([open]) summary::after { content: "+"; }
+.faden-panel-body { display: grid; gap: 12px; padding: 0 14px 14px; }
+.faden-panel .row { display: grid; gap: 4px; }
+.faden-panel .row label, .faden-panel .row .lbl { display: flex; justify-content: space-between; }
+.faden-panel output { color: var(--text-light); font-variant-numeric: tabular-nums; }
+.faden-panel input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.faden-panel .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.faden-panel .swatch {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  outline: 1px solid var(--line);
+  cursor: pointer;
+}
+.faden-panel .swatch[aria-pressed="true"] { outline: 2px solid var(--text); }
+.faden-panel .swatch-custom {
+  order: 99;              /* after the palette swatches faden.js adds */
+  background: conic-gradient(#a8322d, #c08a2b, #5d6b3a, #5fa9b2, #2b3f6b, #a8322d);
+  overflow: hidden;
+}
+.faden-panel .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.faden-panel .swatch-custom.is-on { outline: 2px solid var(--text); }
+.faden-panel .swatch-custom:focus-within { outline: 2px solid var(--accent); }
+.faden-panel-actions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.faden-panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.faden-panel-note { margin: 0; color: var(--text-light); font-size: 12px; line-height: 1.45; }
+.faden-panel-note strong { color: var(--text); font-weight: 600; word-break: break-all; }
+.faden-btn {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease;
+}
+.faden-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.faden-btn:disabled { opacity: .45; cursor: default; }
+.faden-panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.needle-on .faden-panel, html.needle-on .faden-panel * { cursor: auto; }
+html.needle-on .faden-panel :is(summary, button, label, input) { cursor: pointer; }
+html.needle-on .faden-btn:disabled { cursor: default; }
+body.lb-open .faden-panel { display: none; }
+@media (max-width: 600px) {
+  .faden-panel { width: auto; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 64px; }
+}
