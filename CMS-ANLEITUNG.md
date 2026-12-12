@@ -18,6 +18,16 @@ automatisch der Browser mit dem Editor.
 
 ---
 
+### Neueste Version holen
+
+Wurde die Website woanders geändert (z. B. von einem anderen Computer aus),
+vor dem Bearbeiten einmal **`Website aktualisieren.cmd`** doppelklicken. Es
+holt den neuesten Stand von GitHub. Eigene, noch nicht veröffentlichte
+Änderungen bleiben dabei erhalten; falls das nicht geht, ändert es nichts
+und sagt Bescheid.
+
+---
+
 ## 2. Texte ändern
 
 Klicke im Vorschaufenster einfach auf den Text, den du ändern willst, und
